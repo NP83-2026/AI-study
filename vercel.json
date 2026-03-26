@@ -2,15 +2,14 @@
   "version": 2,
   "builds": [
     {
-      "src": "subtitle_tool.html",
+      "src": "index.html",
       "use": "@vercel/static"
     }
   ],
   "routes": [
     {
       "src": "/(.*)",
-      "dest": "/subtitle_tool.html"
+      "dest": "/index.html"
     }
-  ],
-  "outputDirectory": "."
+  ]
 }
