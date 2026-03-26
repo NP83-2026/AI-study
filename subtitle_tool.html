@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片字幕添加工具</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .upload-section {
+            margin-bottom: 20px;
+        }
+        .text-input {
+            width: 100%;
+            height: 100px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            margin-bottom: 20px;
+            resize: vertical;
+        }
+        .generate-btn {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+        .generate-btn:hover {
+            background-color: #0056b3;
+        }
+        .generate-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .preview-section {
+            text-align: center;
+        }
+        .preview-image {
+            max-width: 100%;
+            max-height: 400px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            display: none;
+        }
+        .download-btn {
+            background-color: #28a745;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+            display: none;
+        }
+        .download-btn:hover {
+            background-color: #218838;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>图片字幕添加工具</h1>
+        
+        <div class="upload-section">
+            <input type="file" id="imageUpload" accept="image/*">
+        </div>
+        
+        <textarea 
+            class="text-input" 
+            id="subtitleText" 
+            placeholder="请输入字幕内容（支持多行）"
+        ></textarea>
+        
+        <button class="generate-btn" id="generateBtn" disabled>生成字幕</button>
+        
+        <div class="preview-section">
+            <canvas id="previewCanvas" style="display: none;"></canvas>
+            <img id="previewImage" class="preview-image">
+            <br>
+            <a id="downloadLink" class="download-btn">下载图片</a>
+        </div>
+    </div>
+
+    <script>
+        const imageUpload = document.getElementById('imageUpload');
+        const subtitleText = document.getElementById('subtitleText');
+        const generateBtn = document.getElementById('generateBtn');
+        const previewCanvas = document.getElementById('previewCanvas');
+        const previewImage = document.getElementById('previewImage');
+        const downloadLink = document.getElementById('downloadLink');
+        
+        let originalImage = null;
+        
+        imageUpload.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    originalImage = new Image();
+                    originalImage.onload = function() {
+                        generateBtn.disabled = false;
+                        previewImage.src = event.target.result;
+                        previewImage.style.display = 'block';
+                    };
+                    originalImage.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        generateBtn.addEventListener('click', function() {
+            if (!originalImage) {
+                alert('请先选择图片');
+                return;
+            }
+            
+            const text = subtitleText.value.trim();
+            if (!text) {
+                alert('请输入字幕内容');
+                return;
+            }
+            
+            const canvas = previewCanvas;
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = originalImage.width;
+            canvas.height = originalImage.height;
+            
+            ctx.drawImage(originalImage, 0, 0);
+            
+            const lines = text.split('\n').filter(line => line.trim());
+            const fontSize = Math.max(20, Math.min(originalImage.width / 20, 40));
+            const lineHeight = fontSize * 1.2;
+            const padding = 20;
+            
+            ctx.font = `bold ${fontSize}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            const totalTextHeight = lines.length * lineHeight;
+            const startY = originalImage.height - totalTextHeight - padding - 50;
+            
+            lines.forEach((line, index) => {
+                const y = startY + index * lineHeight;
+                
+                ctx.strokeStyle = 'black';
+                ctx.lineWidth = 3;
+                ctx.strokeText(line, originalImage.width / 2, y);
+                
+                ctx.fillStyle = 'white';
+                ctx.fillText(line, originalImage.width / 2, y);
+            });
+            
+            const dataUrl = canvas.toDataURL('image/jpeg');
+            previewImage.src = dataUrl;
+            downloadLink.href = dataUrl;
+            downloadLink.download = 'subtitle-image.jpg';
+            downloadLink.style.display = 'inline-block';
+        });
+    </script>
+</body>
+</html>
